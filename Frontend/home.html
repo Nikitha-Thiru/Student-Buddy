@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Home</title>
+<link rel="stylesheet" href="stylenew.css">
+</head>
+
+<body class="home-bg">
+
+<header class="header">
+
+<h2 id="greeting"></h2>
+
+<nav class="nav">
+<span>Home</span>
+<span id="userinfoBtn">User</span>
+<span id="logoutBtn">Logout</span>
+</nav>
+
+<div class="userinfo-dropdown" id="userinfoDropdown">
+<p><strong>Email:</strong> <span id="uiEmail"></span></p>
+<p><strong>Password:</strong> <span id="uiPassword"></span></p>
+</div>
+
+</header>
+
+
+
+<div class="dashboard">
+
+<!-- CHATBOT BUTTON -->
+
+<a href="chatbot.html" class="chatbot-box">
+<h2>CHATBOT</h2>
+</a>
+
+
+<!-- FEATURE BUTTONS -->
+
+<div class="grid">
+
+<a href="progress.html" class="card">
+📊
+<h3>Student Progress</h3>
+</a>
+
+<a href="materials.html" class="card">
+📚
+<h3>Course Materials</h3>
+</a>
+
+<a href="quiz.html" class="card">
+📝
+<h3>Quiz</h3>
+</a>
+
+<a href="focus.html" class="card">
+😊
+<h3>Focus Mode</h3>
+</a>
+
+<a href="todo.html" class="card">
+✅
+<h3>To Do</h3>
+</a>
+
+<a href="timetable.html" class="card">
+📅
+<h3>Timetable</h3>
+</a>
+
+</div>
+
+</div>
+
+
+
+<!-- LOGOUT POPUP -->
+
+<div class="overlay" id="logoutOverlay">
+
+<div class="popup">
+
+<h3>Confirm Logout</h3>
+<p>Are you sure you want to logout?</p>
+
+<div class="popup-actions">
+<button id="cancelLogout">Cancel</button>
+<button class="logout-btn" id="confirmLogout">Logout</button>
+</div>
+
+</div>
+
+</div>
+
+
+
+<script>
+
+let email = localStorage.getItem("loggedUser");
+let user = JSON.parse(localStorage.getItem(email));
+
+let greetings = ["Hello","Hi","Welcome","Nice to see you"];
+
+let randomGreeting =
+greetings[Math.floor(Math.random()*greetings.length)];
+
+document.getElementById("greeting").innerHTML =
+randomGreeting + "! <b>" + user.name + "</b>";
+
+document.getElementById("uiEmail").innerText = user.email;
+document.getElementById("uiPassword").innerText = user.password;
+
+
+/* USER DROPDOWN */
+
+let userBtn = document.getElementById("userinfoBtn");
+let userDropdown = document.getElementById("userinfoDropdown");
+
+userBtn.onclick = function(){
+
+if(userDropdown.style.display=="block")
+userDropdown.style.display="none";
+else
+userDropdown.style.display="block";
+
+};
+
+
+/* LOGOUT */
+
+let logoutBtn=document.getElementById("logoutBtn");
+let overlay=document.getElementById("logoutOverlay");
+
+logoutBtn.onclick=function(){
+overlay.style.display="flex";
+};
+
+document.getElementById("cancelLogout").onclick=function(){
+overlay.style.display="none";
+};
+
+document.getElementById("confirmLogout").onclick=function(){
+
+localStorage.removeItem("loggedUser");
+window.location.href="Login.html";
+
+};
+
+</script>
+
+</body>
+</html>
