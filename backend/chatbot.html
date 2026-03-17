@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Student Buddy Chatbot</title>
+<link rel="stylesheet" href="stylenew.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+
+body {
+  font-family:'Segoe UI',sans-serif;
+  background:linear-gradient(135deg,#2f2f2f,#5c4033,#0f0f0f);
+  color:white;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+.topbar {
+  display:flex; align-items:center;
+  justify-content:space-between;
+  padding:14px 28px;
+  background:rgba(0,0,0,0.45);
+  border-bottom:1px solid rgba(255,255,255,0.08);
+  flex-shrink:0;
+}
+.topbar h2 { font-size:18px; font-weight:600; }
+.back-btn {
+  background:#a47148; padding:6px 16px;
+  border-radius:6px; color:white;
+  text-decoration:none; font-size:13px;
+}
+.back-btn:hover { background:#b5835a; }
+.status { display:flex; align-items:center; gap:7px; font-size:13px; color:#bbb; }
+.dot { width:9px; height:9px; border-radius:50%; background:#ff4c6a; }
+.dot.online { background:#36c98e; }
+
+#chatArea {
+  flex:1; padding:24px 32px;
+  overflow-y:auto;
+  display:flex; flex-direction:column;
+  gap:14px; width:100%;
+}
+#chatArea::-webkit-scrollbar { width:5px; }
+#chatArea::-webkit-scrollbar-thumb { background:#5c4033; border-radius:10px; }
+
+.msg {
+  max-width:68%; padding:13px 17px;
+  border-radius:16px; font-size:14.5px;
+  line-height:1.65; animation:popIn .2s ease;
+  word-break:break-word;
+}
+@keyframes popIn {
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.user-msg {
+  align-self:flex-end;
+  background:linear-gradient(135deg,#8b5a2b,#a47148);
+  border-bottom-right-radius:4px;
+}
+.bot-msg {
+  align-self:flex-start;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.1);
+  border-bottom-left-radius:4px;
+}
+.success-msg {
+  align-self:flex-start;
+  background:rgba(54,201,142,0.15);
+  border:1px solid rgba(54,201,142,0.4);
+  border-bottom-left-radius:4px;
+  color:#a0f0d0;
+}
+.error-msg {
+  align-self:flex-start;
+  background:rgba(255,76,106,0.15);
+  border:1px solid rgba(255,76,106,0.4);
+  border-bottom-left-radius:4px;
+  color:#ffaaaa;
+}
+
+.msg-footer { margin-top:9px; }
+.speak-btn {
+  background:rgba(164,113,72,0.35); border:none;
+  color:#e2c6a3; padding:5px 11px; border-radius:6px;
+  cursor:pointer; font-size:12px;
+  display:inline-flex; align-items:center; gap:5px;
+}
+.speak-btn:hover { background:rgba(164,113,72,0.6); }
+.speak-btn.speaking { background:rgba(255,76,106,0.35); color:#ff8fa3; }
+
+.typing {
+  align-self:flex-start;
+  padding:13px 18px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:16px; border-bottom-left-radius:4px;
+}
+.typing span {
+  display:inline-block; width:7px; height:7px;
+  margin:0 2px; background:#a47148;
+  border-radius:50%; animation:bounce .9s infinite;
+}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes bounce {
+  0%,80%,100%{transform:translateY(0)}
+  40%{transform:translateY(-7px)}
+}
+
+.input-bar {
+  display:flex; align-items:center; gap:10px;
+  padding:14px 28px;
+  background:rgba(42,22,14,0.92);
+  border-top:1px solid rgba(164,113,72,0.25);
+  flex-shrink:0;
+}
+#userInput {
+  flex:1;
+  background:rgba(164,113,72,0.12);
+  border:1.5px solid rgba(164,113,72,0.35);
+  border-radius:10px; padding:11px 16px;
+  color:white; font-size:14px;
+  font-family:'Segoe UI',sans-serif;
+  outline:none; transition:.2s;
+}
+#userInput::placeholder { color:#9e7a5a; }
+#userInput:focus { border-color:#a47148; background:rgba(164,113,72,0.2); }
+
+.icon-btn {
+  background:rgba(164,113,72,0.2);
+  border:1.5px solid rgba(164,113,72,0.35);
+  color:#e2c6a3; width:42px; height:42px;
+  border-radius:10px; cursor:pointer;
+  display:flex; align-items:center;
+  justify-content:center; font-size:15px;
+  transition:.2s; flex-shrink:0;
+}
+.icon-btn:hover { background:rgba(164,113,72,0.5); }
+.icon-btn.recording {
+  background:rgba(255,76,106,0.35);
+  border-color:#ff4c6a; color:#ff8fa3;
+  animation:pulse 1s infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+.send-btn {
+  background:linear-gradient(135deg,#a47148,#6f4e37);
+  border:none; color:white;
+  width:42px; height:42px;
+  border-radius:10px; cursor:pointer;
+  display:flex; align-items:center;
+  justify-content:center; font-size:15px;
+  transition:.2s; flex-shrink:0;
+}
+.send-btn:hover { background:linear-gradient(135deg,#c89b6d,#8b5e3c); }
+
+.upload-label {
+  background:rgba(164,113,72,0.2);
+  border:1.5px solid rgba(164,113,72,0.35);
+  color:#e2c6a3; width:42px; height:42px;
+  border-radius:10px; cursor:pointer;
+  display:flex; align-items:center;
+  justify-content:center; font-size:15px;
+  transition:.2s; flex-shrink:0;
+}
+.upload-label:hover { background:rgba(164,113,72,0.5); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="home.html" class="back-btn">⬅ Back</a>
+  <h2>🎓 Student Buddy AI</h2>
+  <div class="status">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusText">Connecting...</span>
+  </div>
+</div>
+
+<div id="chatArea">
+  <div class="msg bot-msg">
+    👋 Hi! I'm <b>Student Buddy</b>. Ask me anything about your studies!<br><br>
+    📄 Click the 📎 button to upload a <b>PDF</b>, then ask questions about it.
+  </div>
+</div>
+
+<div class="input-bar">
+  <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" title="Voice input">
+    <i class="fas fa-headset"></i>
+  </button>
+
+  <input type="text" id="userInput" placeholder="Ask something...">
+
+  <label class="upload-label" for="pdfInput" title="Upload PDF">
+    <i class="fas fa-paperclip"></i>
+  </label>
+  <input type="file" id="pdfInput" accept=".pdf" style="display:none" onchange="handleUpload(event)">
+
+  <button class="send-btn" onclick="sendMessage()">
+    <i class="fas fa-paper-plane"></i>
+  </button>
+</div>
+
+<script>
+const SERVER     = "http://127.0.0.1:5000";
+const SESSION_ID = "buddy_" + Date.now();
+let isRecording  = false;
+let recognition  = null;
+
+// ── Health ────────────────────────────────────────────────────────────────────
+async function checkHealth(){
+  try {
+    const r = await fetch(SERVER + "/health");
+    if(r.ok){
+      document.getElementById("statusDot").classList.add("online");
+      document.getElementById("statusText").textContent = "Online";
+    }
+  } catch {
+    document.getElementById("statusText").textContent = "Server offline";
+  }
+}
+checkHealth();
+
+
+// ── PDF Upload ────────────────────────────────────────────────────────────────
+async function handleUpload(event){
+  const file = event.target.files[0];
+  if(!file) return;
+
+  // Show uploading message immediately in chat
+  addMsg("📄 Uploading: <b>" + file.name + "</b>", "bot-msg");
+
+  const formData = new FormData();
+  formData.append("file",       file);
+  formData.append("session_id", SESSION_ID);
+
+  const typing = showTyping();
+
+  try {
+    const resp = await fetch(SERVER + "/upload", {
+      method: "POST",
+      body:   formData
+    });
+
+    removeEl(typing);
+
+    const text = await resp.text();   // read as text first
+    console.log("Raw upload response:", text);
+
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch(e) {
+      addMsg("⚠️ Server returned unexpected response: " + text, "error-msg");
+      return;
+    }
+
+    if(data.status === "success"){
+      addMsg("✅ " + data.message + "<br><br>💬 Now ask me anything about this PDF!", "success-msg");
+    } else {
+      addMsg("⚠️ " + (data.message || "Upload failed"), "error-msg");
+    }
+
+  } catch(err) {
+    removeEl(typing);
+    addMsg("⚠️ Could not connect to server.<br>Error: " + err.message, "error-msg");
+  }
+
+  event.target.value = "";
+}
+
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+async function sendMessage(){
+  const input   = document.getElementById("userInput");
+  const message = input.value.trim();
+  if(!message) return;
+
+  addMsg(message, "user-msg");
+  input.value = "";
+
+  const typing = showTyping();
+
+  try {
+    const resp = await fetch(SERVER + "/chat", {
+      method:  "POST",
+      headers: {"Content-Type":"application/json"},
+      body:    JSON.stringify({ message, session_id: SESSION_ID })
+    });
+
+    const data = await resp.json();
+    removeEl(typing);
+    addBotMsg(data.reply);
+
+  } catch(err) {
+    removeEl(typing);
+    addMsg("⚠️ Server not reachable. Is Flask running?<br>" + err.message, "error-msg");
+  }
+}
+
+
+// ── Message helpers ───────────────────────────────────────────────────────────
+function addMsg(html, cls){
+  const div       = document.createElement("div");
+  div.className   = "msg " + cls;
+  div.innerHTML   = html;
+  document.getElementById("chatArea").appendChild(div);
+  scrollBottom();
+  return div;
+}
+
+function addBotMsg(text){
+  const div             = document.createElement("div");
+  div.className         = "msg bot-msg";
+  div.dataset.plainText = text;
+
+  const html = text
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/\*\*(.*?)\*\*/g,"<b>$1</b>")
+    .replace(/\*(.*?)\*/g,"<i>$1</i>")
+    .replace(/\n/g,"<br>");
+
+  div.innerHTML = html +
+    `<div class="msg-footer">
+      <button class="speak-btn" onclick="speakMsg(this)">
+        <i class="fas fa-volume-up"></i> Read aloud
+      </button>
+    </div>`;
+
+  document.getElementById("chatArea").appendChild(div);
+  scrollBottom();
+}
+
+
+// ── TTS ───────────────────────────────────────────────────────────────────────
+function speakMsg(btn){
+  if(window.speechSynthesis.speaking){
+    window.speechSynthesis.cancel();
+    resetSpeakBtns(); return;
+  }
+  const text = btn.closest(".bot-msg").dataset.plainText || "";
+  const utt  = new SpeechSynthesisUtterance(text);
+  utt.lang = "en-US"; utt.rate = 0.95;
+  utt.onstart = ()=>{ btn.innerHTML='<i class="fas fa-stop"></i> Stop'; btn.classList.add("speaking"); };
+  utt.onend = utt.onerror = resetSpeakBtns;
+  window.speechSynthesis.speak(utt);
+}
+function resetSpeakBtns(){
+  document.querySelectorAll(".speak-btn").forEach(b=>{
+    b.innerHTML='<i class="fas fa-volume-up"></i> Read aloud';
+    b.classList.remove("speaking");
+  });
+}
+
+
+// ── Voice ─────────────────────────────────────────────────────────────────────
+function toggleVoice(){
+  if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){
+    alert("Voice input only works in Chrome."); return;
+  }
+  if(isRecording){ if(recognition) recognition.stop(); return; }
+
+  const SR    = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang = "en-US";
+  const btn = document.getElementById("voiceBtn");
+
+  recognition.onstart = ()=>{
+    isRecording=true; btn.classList.add("recording");
+    btn.innerHTML='<i class="fas fa-stop"></i>';
+  };
+  recognition.onresult = e=>{
+    document.getElementById("userInput").value = e.results[0][0].transcript;
+    sendMessage();
+  };
+  recognition.onend = ()=>{
+    isRecording=false; btn.classList.remove("recording");
+    btn.innerHTML='<i class="fas fa-headset"></i>';
+  };
+  recognition.onerror = e=>{
+    isRecording=false; btn.classList.remove("recording");
+    btn.innerHTML='<i class="fas fa-headset"></i>';
+    if(e.error!=="aborted") alert("Mic error: "+e.error);
+  };
+  recognition.start();
+}
+
+
+// ── Typing / utils ────────────────────────────────────────────────────────────
+function showTyping(){
+  const div = document.createElement("div");
+  div.className = "typing";
+  div.innerHTML = "<span></span><span></span><span></span>";
+  document.getElementById("chatArea").appendChild(div);
+  scrollBottom();
+  return div;
+}
+function removeEl(el){ if(el && el.parentNode) el.parentNode.removeChild(el); }
+function scrollBottom(){ const c=document.getElementById("chatArea"); c.scrollTop=c.scrollHeight; }
+
+document.getElementById("userInput").addEventListener("keypress", e=>{
+  if(e.key==="Enter") sendMessage();
+});
+</script>
+</body>
+</html>

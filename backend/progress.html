@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Student Progress</title>
+<link rel="stylesheet" href="stylenew.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<header class="header">
+  <h2>Student Progress Dashboard</h2>
+  <a href="home.html" class="back-btn">⬅ Back</a>
+</header>
+
+<div class="dashboard">
+
+  <div class="card student-info">
+    <h3>Student Overview</h3>
+    <p><b>Name:</b> <span id="studentName"></span></p>
+    <p><b>Program:</b> <span id="studentProgram"></span></p>
+    <p><b>Semester:</b> <span id="studentSemester"></span></p>
+  </div>
+
+  <div class="card performance">
+    <h3>Subject Progress</h3>
+
+    <div class="progress-item">
+      <span>Data Science</span>
+      <div class="bar"><div class="fill" id="ds"></div></div>
+    </div>
+    <div class="progress-item">
+      <span>Cloud Computing</span>
+      <div class="bar"><div class="fill" id="cc"></div></div>
+    </div>
+    <div class="progress-item">
+      <span>Machine Learning</span>
+      <div class="bar"><div class="fill" id="ml"></div></div>
+    </div>
+    <div class="progress-item">
+      <span>Artificial Intelligence</span>
+      <div class="bar"><div class="fill" id="ai"></div></div>
+    </div>
+    <div class="progress-item">
+      <span>Database Systems</span>
+      <div class="bar"><div class="fill" id="db"></div></div>
+    </div>
+    <div class="progress-item">
+      <span>Software Engineering</span>
+      <div class="bar"><div class="fill" id="se"></div></div>
+    </div>
+  </div>
+
+  <div class="card gpa">
+    <h3>Average Score</h3>
+    <h1 id="avgScore">0%</h1>
+  </div>
+
+</div>
+
+<div class="add-score">
+  <h3>Add New Result</h3>
+  <select id="subject">
+    <option>Data Science</option>
+    <option>Cloud Computing</option>
+    <option>Machine Learning</option>
+    <option>Artificial Intelligence</option>
+    <option>Database Systems</option>
+    <option>Software Engineering</option>
+  </select>
+  <input type="number" id="score" placeholder="Enter Score %" min="0" max="100">
+  <button onclick="addScore()">Add Score</button>
+</div>
+
+<div class="history">
+  <h3>Performance History</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Subject</th>
+        <th>Score</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="historyTable"></tbody>
+  </table>
+</div>
+
+<div class="history">
+  <h3>Performance Visualization</h3>
+  <canvas id="progressChart"></canvas>
+</div>
+
+<script>
+
+// ── Get logged in user ────────────────────────────────────────────────────────
+const email = localStorage.getItem("loggedUser");
+const user  = JSON.parse(localStorage.getItem(email));
+
+if(!user){
+  alert("Please log in first!");
+  window.location.href = "login.html";
+}
+
+// ── Each user gets their OWN progress key ─────────────────────────────────────
+// Key format: "progressHistory_user@gmail.com"
+const PROGRESS_KEY = "progressHistory_" + email;
+
+document.getElementById("studentName").innerText    = user.name;
+document.getElementById("studentProgram").innerText = user.program  || "Computer Science";
+document.getElementById("studentSemester").innerText = user.semester || "5";
+
+let historyData = JSON.parse(localStorage.getItem(PROGRESS_KEY)) || [];
+let chartInstance = null;
+
+
+// ── Add score ─────────────────────────────────────────────────────────────────
+function addScore(){
+  const subject = document.getElementById("subject").value;
+  const score   = parseInt(document.getElementById("score").value);
+
+  if(isNaN(score) || score < 0 || score > 100){
+    alert("Please enter a valid score between 0 and 100.");
+    return;
+  }
+
+  const today = new Date().toLocaleDateString();
+
+  historyData.push({ date: today, subject: subject, score: score });
+
+  // Save under THIS user's key
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify(historyData));
+
+  loadHistory();
+  document.getElementById("score").value = "";
+}
+
+
+// ── Delete score ──────────────────────────────────────────────────────────────
+function deleteScore(index){
+  historyData.splice(index, 1);
+  localStorage.setItem(PROGRESS_KEY, JSON.stringify(historyData));
+  loadHistory();
+}
+
+
+// ── Load history ──────────────────────────────────────────────────────────────
+function loadHistory(){
+  const table = document.getElementById("historyTable");
+  table.innerHTML = "";
+
+  historyData.forEach((item, index) => {
+    table.innerHTML += `
+      <tr>
+        <td>${item.date}</td>
+        <td>${item.subject}</td>
+        <td>${item.score}%</td>
+        <td><button onclick="deleteScore(${index})" style="background:#ff4c6a; padding:4px 10px; font-size:12px">Delete</button></td>
+      </tr>`;
+  });
+
+  updateDashboard();
+  drawChart();
+}
+
+
+// ── Update dashboard bars ─────────────────────────────────────────────────────
+function updateDashboard(){
+  const subjects = {
+    "Data Science":          [],
+    "Cloud Computing":       [],
+    "Machine Learning":      [],
+    "Artificial Intelligence": [],
+    "Database Systems":      [],
+    "Software Engineering":  []
+  };
+
+  historyData.forEach(item => {
+    if(subjects[item.subject]) subjects[item.subject].push(item.score);
+  });
+
+  function avg(arr){ return arr.length === 0 ? 0 : arr.reduce((a,b)=>a+b,0)/arr.length; }
+
+  const dsAvg = avg(subjects["Data Science"]);
+  const ccAvg = avg(subjects["Cloud Computing"]);
+  const mlAvg = avg(subjects["Machine Learning"]);
+  const aiAvg = avg(subjects["Artificial Intelligence"]);
+  const dbAvg = avg(subjects["Database Systems"]);
+  const seAvg = avg(subjects["Software Engineering"]);
+
+  document.getElementById("ds").style.width = dsAvg + "%";
+  document.getElementById("cc").style.width = ccAvg + "%";
+  document.getElementById("ml").style.width = mlAvg + "%";
+  document.getElementById("ai").style.width = aiAvg + "%";
+  document.getElementById("db").style.width = dbAvg + "%";
+  document.getElementById("se").style.width = seAvg + "%";
+
+  const overall = Math.round((dsAvg+ccAvg+mlAvg+aiAvg+dbAvg+seAvg)/6);
+  document.getElementById("avgScore").innerText = overall + "%";
+}
+
+
+// ── Draw chart ────────────────────────────────────────────────────────────────
+function drawChart(){
+  const subjects = {};
+
+  historyData.forEach(item => {
+    if(!subjects[item.subject]) subjects[item.subject] = [];
+    subjects[item.subject].push(item.score);
+  });
+
+  const labels = [];
+  const values = [];
+
+  for(let s in subjects){
+    labels.push(s);
+    const avg = subjects[s].reduce((a,b)=>a+b,0) / subjects[s].length;
+    values.push(Math.round(avg));
+  }
+
+  // Destroy old chart before redrawing
+  if(chartInstance) chartInstance.destroy();
+
+  chartInstance = new Chart(document.getElementById("progressChart"), {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets:[{
+        label: "Average Score",
+        data:  values,
+        backgroundColor: ["#c89b6d","#b5835a","#a47148","#8b5e3c","#6f4e37","#4b3427"],
+        borderRadius: 8
+      }]
+    },
+    options:{
+      plugins:{ legend:{ display:false } },
+      scales:{
+        y:{
+          beginAtZero:true, max:100,
+          ticks:{ color:"#e6ddff" },
+          grid:{ color:"rgba(255,255,255,0.05)" }
+        },
+        x:{
+          ticks:{ color:"#e6ddff" },
+          grid:{ display:false }
+        }
+      }
+    }
+  });
+}
+
+loadHistory();
+
+</script>
+</body>
+</html>

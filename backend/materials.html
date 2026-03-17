@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+ <html> 
+    <head> 
+        <title>Course Materials</title> 
+        <link rel="stylesheet" href="stylenew.css"> 
+    </head>
+     <body> 
+        <header class="header"> 
+            <h2>Course Materials</h2> 
+            <a href="home.html" class="back-btn">⬅ Back</a> 
+        </header>
+        <div class="search-box"> 
+            <input id="searchInput" placeholder="Search Materials..." onkeyup="searchMaterials()"> 
+        </div> 
+        <div class="subjects"> 
+            <div class="subject-card" onclick="selectSubject('Data Science')"> Data Science </div> 
+            <div class="subject-card" onclick="selectSubject('Cloud Computing')"> Cloud Computing </div> 
+            <div class="subject-card" onclick="selectSubject('Machine Learning')"> Machine Learning </div> 
+            <div class="subject-card" onclick="selectSubject('Finance')"> Finance </div> 
+            <div class="subject-card" onclick="selectSubject('Artificial Neural Network')"> Artificial Neural Network </div> 
+            <div class="subject-card" onclick="selectSubject('Artificial Intelligence')"> Artificial Intelligence </div> 
+        </div> 
+        <div class="materials-section"> 
+            <h3 id="subjectTitle">Select a Subject</h3> 
+            <div id="materialsList"></div> 
+        </div> 
+        <div class="upload-section"> 
+            <h3>Add Study Material</h3> 
+            <input id="materialTitle" placeholder="Material Title"> 
+            <input id="materialLink" placeholder="Material Link (PDF or URL)"> 
+            <button onclick="addMaterial()">Add Material</button> 
+        </div> 
+<script> 
+let selectedSubject = ""; 
+let materials = JSON.parse(localStorage.getItem("materials")) || {}; 
+function selectSubject(subject){ selectedSubject = subject; 
+document.getElementById("subjectTitle").innerText = subject + " Materials"; 
+displayMaterials(); 
+} 
+function displayMaterials(){ let list = document.getElementById("materialsList"); list.innerHTML = ""; 
+if(!materials[selectedSubject]) return; 
+materials[selectedSubject].forEach((m,index)=>{ let item = document.createElement("div"); 
+item.className = "material-item"; 
+item.innerHTML = "<span class='material-title'>" + m.title + "</span>" + "<div class='material-open'><a href='" + m.link + "' target='_blank'>Open</a></div>" + "<div class='material-delete'><button onclick='deleteMaterial(" + index + ")'>Delete</button></div>";
+ list.appendChild(item); 
+});
+} 
+function addMaterial(){ let title = document.getElementById("materialTitle").value; 
+let link = document.getElementById("materialLink").value; 
+if(selectedSubject=="" || title=="" || link=="") return; 
+if(!materials[selectedSubject]){ materials[selectedSubject] = []; 
+} materials[selectedSubject].push({ title:title, link:link }); 
+localStorage.setItem("materials",JSON.stringify(materials)); 
+displayMaterials(); 
+document.getElementById("materialTitle").value=""; 
+document.getElementById("materialLink").value=""; 
+} 
+function deleteMaterial(index){ materials[selectedSubject].splice(index,1); 
+localStorage.setItem("materials",JSON.stringify(materials)); 
+displayMaterials(); 
+} 
+function searchMaterials(){ let input = document.getElementById("searchInput").value.toLowerCase(); 
+let titles = document.getElementsByClassName("material-title"); 
+for(let i=0;i<titles.length;i++){ let text = titles[i].innerText.toLowerCase(); 
+let item = titles[i].parentElement; 
+if(text.includes(input)){ item.style.display="flex"; 
+}else{ item.style.display="none"; 
+} 
+} 
+} 
+</script> 
+</body> 
+</html>

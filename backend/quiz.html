@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Quiz</title>
+<link rel="stylesheet" href="stylenew.css">
+<style>
+.generating-msg {
+  text-align:center;
+  padding:30px;
+  color:#e2c6a3;
+  font-size:16px;
+}
+.generating-msg i {
+  display:block;
+  font-size:36px;
+  margin-bottom:12px;
+  animation:spin 1s linear infinite;
+}
+@keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+
+.score-bar {
+  display:flex;
+  justify-content:center;
+  gap:20px;
+  margin:10px 0 20px;
+  font-size:14px;
+  color:#e2c6a3;
+}
+.score-bar span { background:rgba(255,255,255,0.08); padding:6px 14px; border-radius:20px; }
+.score-bar .correct-count { background:rgba(54,201,142,0.2); color:#36c98e; }
+.score-bar .wrong-count   { background:rgba(255,76,106,0.2);  color:#ff4c6a; }
+
+.option.correct { background:#1e5c3a !important; border:1px solid #36c98e; }
+.option.wrong   { background:#5c1e2a !important; border:1px solid #ff4c6a; }
+.option.disabled { pointer-events:none; }
+
+.explanation {
+  margin-top:10px;
+  padding:10px 14px;
+  background:rgba(255,255,255,0.06);
+  border-radius:8px;
+  font-size:13px;
+  color:#e2c6a3;
+  display:none;
+}
+
+.result-details {
+  width:80%;
+  margin:20px auto;
+  text-align:left;
+}
+.result-item {
+  background:rgba(255,255,255,0.06);
+  padding:14px;
+  border-radius:10px;
+  margin-bottom:10px;
+  font-size:14px;
+}
+.result-item .q-text { font-weight:600; margin-bottom:6px; }
+.result-item .q-correct { color:#36c98e; }
+.result-item .q-wrong   { color:#ff4c6a; }
+</style>
+</head>
+
+<body>
+
+<header class="header">
+  <h2>Quiz Center</h2>
+  <a href="home.html" class="back-btn">⬅ Back</a>
+</header>
+
+
+<!-- CATEGORY SELECTION -->
+<div class="category-box" id="categoryBox">
+
+  <h2>Select Quiz Category</h2>
+
+  <div class="categories">
+    <button onclick="startCategory('cs')">Computer Science</button>
+    <button onclick="startCategory('finance')">Finance</button>
+    <button onclick="startCategory('economics')">Economics</button>
+    <button onclick="startCategory('ml')">Machine Learning</button>
+    <button onclick="startCategory('dbms')">Database Systems</button>
+    <button onclick="startCategory('networks')">Computer Networks</button>
+    <button onclick="showCustom()">✨ Custom Topic (AI)</button>
+  </div>
+
+  <div id="customTopicBox" style="display:none; margin-top:24px">
+    <input id="topicInput" placeholder="Enter any topic (e.g. Blockchain, Photosynthesis)">
+    <br><br>
+    <button onclick="startAIQuiz()">Generate with AI ✨</button>
+  </div>
+
+  <div style="margin-top:24px">
+    <label style="color:#e2c6a3; font-size:14px">Number of Questions:</label><br><br>
+    <select id="numQuestions" style="padding:8px 14px; border-radius:6px; border:none; background:#3d2a21; color:white; font-size:14px">
+      <option value="5">5 Questions</option>
+      <option value="10" selected>10 Questions</option>
+      <option value="15">15 Questions</option>
+    </select>
+
+    <select id="difficulty" style="padding:8px 14px; border-radius:6px; border:none; background:#3d2a21; color:white; font-size:14px; margin-left:12px">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="hard">Hard</option>
+    </select>
+  </div>
+
+</div>
+
+
+<!-- QUIZ CONTAINER -->
+<div class="quiz-container" id="quizContainer" style="display:none">
+
+  <div id="progress">
+    Question <span id="currentQ"></span> / <span id="totalQ"></span>
+  </div>
+
+  <div class="score-bar">
+    <span class="correct-count">✅ Correct: <b id="correctCount">0</b></span>
+    <span class="wrong-count">❌ Wrong: <b id="wrongCount">0</b></span>
+  </div>
+
+  <h3 id="question"></h3>
+
+  <div id="answers"></div>
+
+  <div class="explanation" id="explanation"></div>
+
+  <button id="nextBtn" onclick="nextQuestion()" style="margin-top:20px; display:none">
+    Next →
+  </button>
+
+</div>
+
+
+<!-- RESULT -->
+<div class="result-box" id="resultBox" style="display:none; text-align:center; margin-top:40px">
+
+  <h2>Quiz Complete! 🎉</h2>
+  <p id="scoreText" style="font-size:20px; margin:16px 0; color:#e2c6a3"></p>
+  <p id="gradeText" style="font-size:16px; margin-bottom:20px"></p>
+
+  <button onclick="restartQuiz()">Try Again</button>
+  <button onclick="location.href='home.html'" style="margin-left:10px; background:#3d2a21">Home</button>
+
+  <div class="result-details" id="resultDetails"></div>
+
+</div>
+
+
+<script>
+
+const GROQ_API   = "http://127.0.0.1:5000/quiz";
+
+// ── QUESTION BANK (15 per topic) ──────────────────────────────────────────────
+const questionBank = {
+
+  cs: [
+    { question:"What does CPU stand for?", answers:["Central Processing Unit","Control Program Unit","Computer Personal Unit","Central Program Unit"], correct:0, explanation:"CPU stands for Central Processing Unit — the brain of the computer." },
+    { question:"Which language is primarily used for AI and Machine Learning?", answers:["Python","HTML","CSS","PHP"], correct:0, explanation:"Python is the most popular language for AI/ML due to its rich libraries." },
+    { question:"What does RAM stand for?", answers:["Random Access Memory","Read Access Memory","Rapid Access Module","Random Array Memory"], correct:0, explanation:"RAM stands for Random Access Memory — temporary storage used by running programs." },
+    { question:"Which data structure uses LIFO order?", answers:["Stack","Queue","Tree","Graph"], correct:0, explanation:"A Stack uses Last In First Out (LIFO) order." },
+    { question:"What is the binary representation of decimal 10?", answers:["1010","1100","1001","0110"], correct:0, explanation:"Decimal 10 = 8+2 = 1010 in binary." },
+    { question:"Which protocol is used to send emails?", answers:["SMTP","HTTP","FTP","TCP"], correct:0, explanation:"SMTP (Simple Mail Transfer Protocol) is used to send emails." },
+    { question:"What is an operating system?", answers:["Software managing hardware and software resources","A programming language","A type of computer","A network protocol"], correct:0, explanation:"An OS manages computer hardware and software resources." },
+    { question:"What does HTML stand for?", answers:["HyperText Markup Language","High Text Machine Language","HyperText Machine Learning","High Transfer Markup Language"], correct:0, explanation:"HTML stands for HyperText Markup Language — used to build web pages." },
+    { question:"Which sorting algorithm has O(n log n) average complexity?", answers:["Merge Sort","Bubble Sort","Selection Sort","Insertion Sort"], correct:0, explanation:"Merge Sort consistently achieves O(n log n) time complexity." },
+    { question:"What is a compiler?", answers:["Translates source code to machine code","Runs code line by line","Manages memory","Controls input/output"], correct:0, explanation:"A compiler translates entire source code into machine code before execution." },
+    { question:"What does SQL stand for?", answers:["Structured Query Language","Simple Query Language","Standard Question Language","Structured Question Logic"], correct:0, explanation:"SQL stands for Structured Query Language — used to manage databases." },
+    { question:"Which of these is not an OOP concept?", answers:["Compilation","Inheritance","Polymorphism","Encapsulation"], correct:0, explanation:"Compilation is not an OOP concept. The four pillars are Inheritance, Polymorphism, Encapsulation, and Abstraction." },
+    { question:"What is the main purpose of a firewall?", answers:["Block unauthorized network access","Speed up internet","Store data","Manage files"], correct:0, explanation:"A firewall monitors and blocks unauthorized network access." },
+    { question:"Which layer of OSI model handles routing?", answers:["Network Layer","Transport Layer","Data Link Layer","Session Layer"], correct:0, explanation:"The Network Layer (Layer 3) handles routing of packets." },
+    { question:"What is recursion in programming?", answers:["A function that calls itself","A loop that never ends","A type of variable","A sorting method"], correct:0, explanation:"Recursion is when a function calls itself to solve smaller instances of a problem." }
+  ],
+
+  finance: [
+    { question:"What does ROI stand for?", answers:["Return on Investment","Rate of Interest","Risk of Investment","Return of Income"], correct:0, explanation:"ROI = (Net Profit / Cost of Investment) × 100." },
+    { question:"What is inflation?", answers:["Rise in general price levels","Decrease in prices","Stock market crash","Currency devaluation"], correct:0, explanation:"Inflation is the rate at which prices rise over time, reducing purchasing power." },
+    { question:"What is a stock?", answers:["Ownership share in a company","A type of loan","Government bond","Bank deposit"], correct:0, explanation:"A stock represents ownership (equity) in a company." },
+    { question:"What does IPO stand for?", answers:["Initial Public Offering","Internal Portfolio Option","Investment Policy Order","Initial Private Offering"], correct:0, explanation:"An IPO is when a company offers shares to the public for the first time." },
+    { question:"What is a bond?", answers:["A loan made to a borrower","A type of stock","A bank account","An insurance policy"], correct:0, explanation:"A bond is a fixed income instrument where you lend money to a borrower." },
+    { question:"What is compound interest?", answers:["Interest on principal and accumulated interest","Interest on principal only","Fixed monthly payment","Government tax"], correct:0, explanation:"Compound interest earns interest on both principal and previously earned interest." },
+    { question:"What is diversification in investing?", answers:["Spreading investments to reduce risk","Investing in one stock","Borrowing to invest","Selling all assets"], correct:0, explanation:"Diversification reduces risk by spreading investments across different assets." },
+    { question:"What is a mutual fund?", answers:["Pooled investment managed by professionals","Personal savings account","Government scheme","Insurance plan"], correct:0, explanation:"A mutual fund pools money from investors to buy a diversified portfolio." },
+    { question:"What does P/E ratio measure?", answers:["Stock price relative to earnings","Profit vs expenses","Portfolio efficiency","Payment evaluation"], correct:0, explanation:"P/E ratio = Stock Price / Earnings Per Share, measuring valuation." },
+    { question:"What is liquidity in finance?", answers:["How quickly an asset can be converted to cash","Amount of cash in bank","Total company assets","Investment returns"], correct:0, explanation:"Liquidity refers to how easily an asset can be converted to cash without loss." },
+    { question:"What is a bear market?", answers:["Market declining 20% or more","Market rising rapidly","Stable market","New market opening"], correct:0, explanation:"A bear market is when prices fall 20% or more from recent highs." },
+    { question:"What is net worth?", answers:["Assets minus liabilities","Total income","Annual salary","Bank balance"], correct:0, explanation:"Net worth = Total Assets - Total Liabilities." },
+    { question:"What is depreciation?", answers:["Decrease in asset value over time","Increase in debt","Loss in stock value","Currency devaluation"], correct:0, explanation:"Depreciation is the reduction in value of an asset over time due to use or age." },
+    { question:"What is a credit score?", answers:["Numerical rating of creditworthiness","Bank account balance","Investment portfolio value","Annual income"], correct:0, explanation:"A credit score rates your likelihood of repaying debts based on credit history." },
+    { question:"What is hedging?", answers:["Reducing financial risk through offsetting investments","Increasing investment risk","Borrowing money","Selling stocks"], correct:0, explanation:"Hedging involves making investments to reduce the risk of adverse price movements." }
+  ],
+
+  economics: [
+    { question:"What is GDP?", answers:["Gross Domestic Product","General Data Product","Global Development Plan","Government Debt Price"], correct:0, explanation:"GDP measures the total monetary value of goods and services produced in a country." },
+    { question:"What does supply and demand primarily affect?", answers:["Market prices","Weather patterns","Population growth","Technology"], correct:0, explanation:"Supply and demand are the fundamental forces that determine market prices." },
+    { question:"What is opportunity cost?", answers:["Value of the next best alternative foregone","Total cost of production","Government tax","Market price"], correct:0, explanation:"Opportunity cost is what you give up when choosing one option over another." },
+    { question:"What is a monopoly?", answers:["Single seller dominating a market","Two companies competing","Government controlling prices","Free market economy"], correct:0, explanation:"A monopoly exists when one firm dominates an entire market with no competition." },
+    { question:"What is fiscal policy?", answers:["Government spending and taxation policy","Central bank interest rate policy","Trade policy","Immigration policy"], correct:0, explanation:"Fiscal policy involves government decisions on spending and taxation to influence the economy." },
+    { question:"What is monetary policy?", answers:["Central bank control of money supply","Government budget planning","Trade regulations","Tax collection"], correct:0, explanation:"Monetary policy is how a central bank controls money supply and interest rates." },
+    { question:"What is inflation's effect on purchasing power?", answers:["Decreases it","Increases it","No effect","Doubles it"], correct:0, explanation:"Inflation reduces purchasing power — the same money buys fewer goods over time." },
+    { question:"What is a recession?", answers:["Two consecutive quarters of negative GDP growth","Stock market crash","High unemployment only","Government budget deficit"], correct:0, explanation:"A recession is defined as two consecutive quarters of negative economic growth." },
+    { question:"What is comparative advantage?", answers:["Producing goods at lower opportunity cost than others","Having more resources","Being the largest economy","Having advanced technology"], correct:0, explanation:"Comparative advantage means producing a good at a lower opportunity cost than competitors." },
+    { question:"What is elasticity in economics?", answers:["Responsiveness of demand/supply to price changes","Physical flexibility of goods","Market size","Production capacity"], correct:0, explanation:"Elasticity measures how much quantity demanded or supplied changes with price." },
+    { question:"What causes unemployment according to demand-pull theory?", answers:["Insufficient demand for goods and services","Too many workers","High wages","Government policy"], correct:0, explanation:"Demand-pull unemployment occurs when there isn't enough demand to employ all workers." },
+    { question:"What is a trade deficit?", answers:["Imports exceed exports","Exports exceed imports","Equal imports and exports","No international trade"], correct:0, explanation:"A trade deficit occurs when a country imports more than it exports." },
+    { question:"What is microeconomics?", answers:["Study of individual and firm economic decisions","Study of national economy","Study of international trade","Study of government budgets"], correct:0, explanation:"Microeconomics studies individual consumers, firms, and how they make decisions." },
+    { question:"What is the invisible hand concept?", answers:["Self-regulating nature of free markets","Government regulation","Central planning","International trade"], correct:0, explanation:"Adam Smith's invisible hand describes how free markets self-regulate through individual actions." },
+    { question:"What is stagflation?", answers:["High inflation combined with high unemployment","Low inflation and high growth","Rapid economic growth","Currency appreciation"], correct:0, explanation:"Stagflation is the rare combination of high inflation, slow growth, and high unemployment." }
+  ],
+
+  ml: [
+    { question:"What does ML stand for?", answers:["Machine Learning","Memory Logic","Mathematical Logic","Module Library"], correct:0, explanation:"ML stands for Machine Learning — algorithms that learn from data." },
+    { question:"What is supervised learning?", answers:["Learning from labeled training data","Learning without any data","Learning from rewards","Learning from unlabeled data"], correct:0, explanation:"Supervised learning uses labeled input-output pairs to train a model." },
+    { question:"What is overfitting?", answers:["Model performs well on training data but poorly on new data","Model that is too simple","Model with too little data","Model with no errors"], correct:0, explanation:"Overfitting means a model memorizes training data but fails to generalize." },
+    { question:"What is a neural network?", answers:["Computing system inspired by the human brain","A type of database","A network protocol","A sorting algorithm"], correct:0, explanation:"Neural networks are computing systems with layers of nodes inspired by biological neurons." },
+    { question:"What is the purpose of a loss function?", answers:["Measure how wrong the model's predictions are","Speed up training","Store model weights","Select training data"], correct:0, explanation:"A loss function quantifies the difference between predictions and actual values." },
+    { question:"What is gradient descent?", answers:["Optimization algorithm to minimize loss","Data preprocessing step","Type of neural network","Evaluation metric"], correct:0, explanation:"Gradient descent iteratively adjusts model parameters to minimize the loss function." },
+    { question:"What is a training dataset?", answers:["Data used to train the model","Data used to test the model","Raw unprocessed data","Final model output"], correct:0, explanation:"Training data is what the model learns from during the training phase." },
+    { question:"What does CNN stand for in deep learning?", answers:["Convolutional Neural Network","Connected Node Network","Central Neural Network","Computed Neuron Network"], correct:0, explanation:"CNN stands for Convolutional Neural Network, used mainly for image processing." },
+    { question:"What is feature engineering?", answers:["Creating input variables for ML models","Building neural networks","Collecting raw data","Evaluating model performance"], correct:0, explanation:"Feature engineering transforms raw data into meaningful input features for ML models." },
+    { question:"What is k-fold cross validation?", answers:["Technique to evaluate model on multiple data splits","Type of neural network","Data collection method","Hyperparameter tuning"], correct:0, explanation:"K-fold CV splits data into k subsets to evaluate model performance reliably." },
+    { question:"What is unsupervised learning?", answers:["Finding patterns in unlabeled data","Learning from labeled data","Learning from rewards","Using pretrained models"], correct:0, explanation:"Unsupervised learning finds hidden patterns in data without predefined labels." },
+    { question:"What is a hyperparameter?", answers:["Configuration set before training","Parameter learned during training","Type of activation function","Model output"], correct:0, explanation:"Hyperparameters are settings configured before training, like learning rate or epochs." },
+    { question:"What is transfer learning?", answers:["Reusing a pretrained model for a new task","Moving data between systems","Transferring weights manually","Training from scratch"], correct:0, explanation:"Transfer learning applies knowledge from a pretrained model to a different but related task." },
+    { question:"What does RNN stand for?", answers:["Recurrent Neural Network","Random Node Network","Repetitive Neural Node","Recursive Number Network"], correct:0, explanation:"RNN stands for Recurrent Neural Network, designed for sequential data like text or time series." },
+    { question:"What is precision in classification?", answers:["True positives divided by all predicted positives","True positives divided by all actual positives","Total correct predictions","Model accuracy"], correct:0, explanation:"Precision = TP / (TP + FP), measuring how accurate positive predictions are." }
+  ],
+
+  dbms: [
+    { question:"What does DBMS stand for?", answers:["Database Management System","Data Backup Management System","Digital Base Memory System","Database Modification System"], correct:0, explanation:"DBMS stands for Database Management System — software for managing databases." },
+    { question:"What is a primary key?", answers:["Unique identifier for each record","Foreign reference to another table","Index for faster search","Encrypted field"], correct:0, explanation:"A primary key uniquely identifies each record in a table." },
+    { question:"What is a foreign key?", answers:["References a primary key in another table","Unique identifier in current table","Encrypted primary key","Index key"], correct:0, explanation:"A foreign key creates a link between two tables by referencing another table's primary key." },
+    { question:"What is normalization?", answers:["Organizing data to reduce redundancy","Encrypting database","Backing up data","Indexing tables"], correct:0, explanation:"Normalization organizes a database to reduce data redundancy and improve integrity." },
+    { question:"What does SQL SELECT do?", answers:["Retrieves data from a database","Deletes records","Updates values","Creates tables"], correct:0, explanation:"SELECT is used to query and retrieve data from one or more database tables." },
+    { question:"What is a JOIN in SQL?", answers:["Combines rows from multiple tables","Deletes duplicate rows","Creates a new table","Sorts results"], correct:0, explanation:"JOIN combines rows from two or more tables based on a related column." },
+    { question:"What is ACID in databases?", answers:["Atomicity, Consistency, Isolation, Durability","Access, Control, Index, Data","Automatic, Computed, Integrated, Database","Array, Class, Interface, Data"], correct:0, explanation:"ACID properties ensure reliable database transactions." },
+    { question:"What is an index in a database?", answers:["Data structure to speed up queries","Type of primary key","Backup of data","Table constraint"], correct:0, explanation:"An index improves database query performance by allowing faster data retrieval." },
+    { question:"What is a view in SQL?", answers:["Virtual table based on a query","Physical data storage","Backup table","Temporary variable"], correct:0, explanation:"A view is a virtual table defined by a stored SQL query." },
+    { question:"What does DDL stand for?", answers:["Data Definition Language","Data Download Language","Database Design Logic","Dynamic Data Library"], correct:0, explanation:"DDL includes SQL commands like CREATE, ALTER, DROP that define database structure." },
+    { question:"What is a transaction in DBMS?", answers:["Unit of work performed on a database","Database connection","Query result","Table update"], correct:0, explanation:"A transaction is a sequence of operations performed as a single logical unit of work." },
+    { question:"What is the difference between DELETE and TRUNCATE?", answers:["DELETE removes specific rows; TRUNCATE removes all rows","Both are the same","TRUNCATE removes specific rows","DELETE removes all rows"], correct:0, explanation:"DELETE removes specific rows and can be rolled back; TRUNCATE removes all rows faster." },
+    { question:"What is a stored procedure?", answers:["Precompiled SQL code stored in the database","Type of index","Database backup","Table constraint"], correct:0, explanation:"A stored procedure is a set of SQL statements saved and executed on the database server." },
+    { question:"What is ER diagram used for?", answers:["Visualizing database structure and relationships","Writing SQL queries","Optimizing queries","Backing up data"], correct:0, explanation:"An ER (Entity-Relationship) diagram visually represents the structure of a database." },
+    { question:"What is referential integrity?", answers:["Ensuring foreign key values match primary keys","Encrypting data","Backing up database","Indexing tables"], correct:0, explanation:"Referential integrity ensures that foreign key values always refer to existing primary keys." }
+  ],
+
+  networks: [
+    { question:"What does IP stand for?", answers:["Internet Protocol","Internal Process","Input Program","Interface Port"], correct:0, explanation:"IP stands for Internet Protocol — the addressing system for devices on a network." },
+    { question:"What is a router?", answers:["Device that forwards data packets between networks","Device that stores data","Type of cable","Network printer"], correct:0, explanation:"A router directs data packets between different networks using IP addresses." },
+    { question:"What does HTTP stand for?", answers:["HyperText Transfer Protocol","High Transfer Text Protocol","HyperText Transport Program","High Text Transfer Process"], correct:0, explanation:"HTTP stands for HyperText Transfer Protocol — used for web communication." },
+    { question:"What is DNS?", answers:["Domain Name System","Data Network Service","Digital Node System","Domain Node Server"], correct:0, explanation:"DNS translates human-readable domain names (like google.com) to IP addresses." },
+    { question:"What is the difference between TCP and UDP?", answers:["TCP is reliable; UDP is faster but unreliable","TCP is faster; UDP is reliable","Both are identical","TCP is for video; UDP is for email"], correct:0, explanation:"TCP ensures reliable delivery; UDP is faster but doesn't guarantee delivery." },
+    { question:"What is a MAC address?", answers:["Unique hardware identifier for network interfaces","IP address type","Website URL","Network protocol"], correct:0, explanation:"A MAC address is a unique hardware identifier assigned to network interface cards." },
+    { question:"What does HTTPS add over HTTP?", answers:["SSL/TLS encryption for secure communication","Faster speed","More protocols","Larger data transfer"], correct:0, explanation:"HTTPS adds SSL/TLS encryption to HTTP, securing data in transit." },
+    { question:"What is a subnet?", answers:["Logical subdivision of an IP network","Type of router","Network cable","Wireless protocol"], correct:0, explanation:"A subnet divides a larger network into smaller, more manageable segments." },
+    { question:"What is a firewall?", answers:["Security system monitoring network traffic","Type of router","Network cable","Wireless device"], correct:0, explanation:"A firewall monitors and controls incoming and outgoing network traffic based on rules." },
+    { question:"What is bandwidth?", answers:["Maximum data transfer rate of a network","Signal strength","Network latency","IP address range"], correct:0, explanation:"Bandwidth is the maximum rate of data transfer across a network path." },
+    { question:"What is latency in networking?", answers:["Time delay for data to travel from source to destination","Network speed","Data packet size","Connection type"], correct:0, explanation:"Latency is the time it takes for data to travel from sender to receiver." },
+    { question:"What is the OSI model?", answers:["7-layer framework for network communication","Type of network cable","Internet protocol","Wireless standard"], correct:0, explanation:"The OSI model has 7 layers describing how data travels across a network." },
+    { question:"What is DHCP?", answers:["Protocol that automatically assigns IP addresses","Domain hosting service","Data transfer protocol","Network security protocol"], correct:0, explanation:"DHCP automatically assigns IP addresses to devices on a network." },
+    { question:"What is a VPN?", answers:["Virtual Private Network creating encrypted connection","Very Private Node","Visual Protocol Network","Virtual Port Number"], correct:0, explanation:"A VPN creates an encrypted tunnel for secure communication over public networks." },
+    { question:"What is packet switching?", answers:["Breaking data into packets sent independently","Sending data as continuous stream","Type of network cable","Wireless transmission method"], correct:0, explanation:"Packet switching breaks data into packets that can take different routes to destination." }
+  ]
+
+};
+
+
+let quiz      = [];
+let current   = 0;
+let score     = 0;
+let correct   = 0;
+let wrong     = 0;
+let answered  = false;
+let results   = [];
+
+
+// ── Start hardcoded category ──────────────────────────────────────────────────
+function startCategory(cat){
+  const num  = parseInt(document.getElementById("numQuestions").value);
+  const all  = [...questionBank[cat]];
+
+  // Shuffle and pick num questions
+  for(let i = all.length-1; i>0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [all[i],all[j]] = [all[j],all[i]];
+  }
+  quiz = all.slice(0, Math.min(num, all.length));
+  startQuiz();
+}
+
+
+// ── Show custom topic box ─────────────────────────────────────────────────────
+function showCustom(){
+  document.getElementById("customTopicBox").style.display = "block";
+}
+
+
+// ── Generate quiz with AI ─────────────────────────────────────────────────────
+async function startAIQuiz(){
+  const topic = document.getElementById("topicInput").value.trim();
+  if(!topic){ alert("Please enter a topic."); return; }
+
+  const num        = parseInt(document.getElementById("numQuestions").value);
+  const difficulty = document.getElementById("difficulty").value;
+
+  document.getElementById("categoryBox").style.display    = "none";
+  document.getElementById("quizContainer").style.display  = "block";
+  document.getElementById("quizContainer").innerHTML = `
+    <div class="generating-msg">
+      <i class="fas fa-cog"></i>
+      Generating ${num} AI questions about "<b>${topic}</b>"...<br>
+      <small style="color:#a47148">This may take 10-20 seconds</small>
+    </div>`;
+
+  try {
+    const resp = await fetch("http://127.0.0.1:5000/quiz", {
+      method:  "POST",
+      headers: {"Content-Type":"application/json"},
+      body:    JSON.stringify({ topic, difficulty, num_questions: num })
+    });
+    const data = await resp.json();
+
+    if(data.error){
+      document.getElementById("quizContainer").innerHTML =
+        `<p style="color:#ff4c6a; text-align:center">⚠️ ${data.error}<br><button onclick="location.reload()">Go Back</button></p>`;
+      return;
+    }
+
+    // Convert AI format to our format
+    quiz = data.questions.map(q => ({
+      question:    q.question,
+      answers:     q.options,
+      correct:     q.correct,
+      explanation: q.explanation || ""
+    }));
+
+    // Rebuild quiz container HTML
+    document.getElementById("quizContainer").innerHTML = `
+      <div id="progress">Question <span id="currentQ"></span> / <span id="totalQ"></span></div>
+      <div class="score-bar">
+        <span class="correct-count">✅ Correct: <b id="correctCount">0</b></span>
+        <span class="wrong-count">❌ Wrong: <b id="wrongCount">0</b></span>
+      </div>
+      <h3 id="question"></h3>
+      <div id="answers"></div>
+      <div class="explanation" id="explanation"></div>
+      <button id="nextBtn" onclick="nextQuestion()" style="margin-top:20px; display:none">Next →</button>`;
+
+    startQuiz();
+
+  } catch(e) {
+    document.getElementById("quizContainer").innerHTML =
+      `<p style="color:#ff4c6a; text-align:center">⚠️ Could not connect to AI server.<br>Make sure Flask is running!<br><br><button onclick="location.reload()">Go Back</button></p>`;
+  }
+}
+
+
+// ── Start quiz ────────────────────────────────────────────────────────────────
+function startQuiz(){
+  current  = 0; score = 0; correct = 0; wrong = 0; results = [];
+  document.getElementById("categoryBox").style.display   = "none";
+  document.getElementById("quizContainer").style.display = "block";
+  document.getElementById("totalQ").innerText = quiz.length;
+  loadQuestion();
+}
+
+
+// ── Load question ─────────────────────────────────────────────────────────────
+function loadQuestion(){
+  answered = false;
+  const q  = quiz[current];
+
+  document.getElementById("question").innerText   = q.question;
+  document.getElementById("currentQ").innerText   = current + 1;
+  document.getElementById("correctCount").innerText = correct;
+  document.getElementById("wrongCount").innerText   = wrong;
+
+  const expEl = document.getElementById("explanation");
+  if(expEl){ expEl.style.display = "none"; expEl.innerText = ""; }
+
+  const nextBtn = document.getElementById("nextBtn");
+  if(nextBtn) nextBtn.style.display = "none";
+
+  let html = "";
+  q.answers.forEach((a,i) => {
+    html += `<div class="option" onclick="selectAnswer(${i})">${a}</div>`;
+  });
+  document.getElementById("answers").innerHTML = html;
+}
+
+
+// ── Select answer ─────────────────────────────────────────────────────────────
+function selectAnswer(chosen){
+  if(answered) return;
+  answered = true;
+
+  const q       = quiz[current];
+  const options = document.querySelectorAll(".option");
+
+  // Disable all options
+  options.forEach(o => o.classList.add("disabled"));
+
+  // Highlight correct and wrong
+  options[q.correct].classList.add("correct");
+  if(chosen !== q.correct){
+    options[chosen].classList.add("wrong");
+    wrong++;
+  } else {
+    correct++;
+    score++;
+  }
+
+  // Update counters
+  document.getElementById("correctCount").innerText = correct;
+  document.getElementById("wrongCount").innerText   = wrong;
+
+  // Show explanation
+  const expEl = document.getElementById("explanation");
+  if(expEl && q.explanation){
+    expEl.innerText     = "💡 " + q.explanation;
+    expEl.style.display = "block";
+  }
+
+  // Save result
+  results.push({
+    question: q.question,
+    chosen:   q.answers[chosen],
+    correct:  q.answers[q.correct],
+    isRight:  chosen === q.correct
+  });
+
+  // Show next button
+  const nextBtn = document.getElementById("nextBtn");
+  if(nextBtn){
+    nextBtn.style.display = "inline-block";
+    nextBtn.innerText = current + 1 < quiz.length ? "Next →" : "See Results";
+  }
+}
+
+
+// ── Next question ─────────────────────────────────────────────────────────────
+function nextQuestion(){
+  current++;
+  if(current < quiz.length){
+    loadQuestion();
+  } else {
+    showResult();
+  }
+}
+
+
+// ── Show result ───────────────────────────────────────────────────────────────
+function showResult(){
+  document.getElementById("quizContainer").style.display = "none";
+  document.getElementById("resultBox").style.display     = "block";
+
+  const pct   = Math.round((score / quiz.length) * 100);
+  let grade   = "";
+  let color   = "";
+
+  if(pct >= 90){ grade = "Excellent! 🌟"; color = "#36c98e"; }
+  else if(pct >= 70){ grade = "Good Job! 👍"; color = "#e2c6a3"; }
+  else if(pct >= 50){ grade = "Keep Practicing! 📚"; color = "#ffb84d"; }
+  else { grade = "Need More Study! 💪"; color = "#ff4c6a"; }
+
+  document.getElementById("scoreText").innerHTML =
+    `You scored <b style="color:${color}">${score} / ${quiz.length}</b> (${pct}%)`;
+  document.getElementById("gradeText").innerHTML =
+    `<span style="color:${color}">${grade}</span>`;
+
+  // Show result details
+  let detailsHTML = "<h3 style='margin-bottom:14px'>Review:</h3>";
+  results.forEach((r, i) => {
+    detailsHTML += `
+      <div class="result-item">
+        <div class="q-text">${i+1}. ${r.question}</div>
+        <div class="${r.isRight ? 'q-correct' : 'q-wrong'}">
+          ${r.isRight ? '✅' : '❌'} Your answer: ${r.chosen}
+        </div>
+        ${!r.isRight ? `<div class="q-correct">✅ Correct: ${r.correct}</div>` : ''}
+      </div>`;
+  });
+  document.getElementById("resultDetails").innerHTML = detailsHTML;
+}
+
+
+// ── Restart ───────────────────────────────────────────────────────────────────
+function restartQuiz(){
+  location.reload();
+}
+
+</script>
+</body>
+</html>

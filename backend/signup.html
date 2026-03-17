@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Sign Up</title>
+<link rel="stylesheet" href="Style.css">
+</head>
+
+<body>
+
+<div class="main-container">
+
+<div class="left-text">
+<h1>Student Buddy</h1>
+<p>Create your learning account</p>
+</div>
+
+<div class="login-box">
+
+<h2>Sign Up</h2>
+
+<input type="text" id="name" placeholder="Full Name">
+
+<input type="email" id="email" placeholder="Email (@gmail.com)">
+
+<input type="password" id="password" placeholder="Create Password">
+
+<input type="password" id="confirmPassword" placeholder="Confirm Password">
+
+<button onclick="signup()">Sign Up</button>
+
+<p class="signup-link">
+Already have an account? 
+<a href="Login.html">Log In</a>
+</p>
+
+</div>
+
+</div>
+
+<script>
+
+function signup(){
+
+let name = document.getElementById("name").value.trim();
+let email = document.getElementById("email").value.trim().toLowerCase();
+let password = document.getElementById("password").value;
+let confirm = document.getElementById("confirmPassword").value;
+
+let emailPattern = /^[a-z0-9._%+-]+@gmail\.com$/;
+
+
+/* NAME CHECK */
+
+if(name === ""){
+alert("Please enter your full name");
+return;
+}
+
+
+/* EMAIL CHECK */
+
+if(!emailPattern.test(email)){
+alert("Email must be lowercase and end with @gmail.com");
+return;
+}
+
+
+/* CHECK IF USER ALREADY EXISTS */
+
+if(localStorage.getItem(email)){
+alert("Account already exists. Please login.");
+return;
+}
+
+
+/* PASSWORD LENGTH CHECK */
+
+if(password.length < 5){
+alert("Password must be at least 5 characters long");
+return;
+}
+
+
+/* PASSWORD MATCH */
+
+if(password !== confirm){
+alert("Passwords do not match");
+return;
+}
+
+
+/* SAVE USER */
+
+let user = {
+name:name,
+email:email,
+password:password
+};
+
+localStorage.setItem(email, JSON.stringify(user));
+
+alert("Signup Successful!");
+
+window.location.href = "Login.html";
+
+}
+
+</script>
+
+</body>
+</html>
